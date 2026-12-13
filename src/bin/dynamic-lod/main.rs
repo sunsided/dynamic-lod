@@ -493,6 +493,13 @@ fn main() -> Result<()> {
         web_preload: Some(vec![WEB_MESH.into()]),
         canvas_id: Some("game".into()),
         web_css_size: true,
+        power_preference: if cfg!(target_arch = "wasm32") {
+            // The GPU that draws the browser itself. On some laptops with two, Chrome can't show
+            // pictures from the other one and the device gets lost.
+            wgpu::PowerPreference::LowPower
+        } else {
+            wgpu::PowerPreference::HighPerformance
+        },
         backends: if cfg!(target_arch = "wasm32") {
             // WebGL has no compute shaders.
             wgpu::Backends::BROWSER_WEBGPU
