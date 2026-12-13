@@ -7,6 +7,9 @@ no cracks.
 
 **[Try it in the browser](https://sunsided.github.io/dynamic-lod/)** (needs WebGPU, downloads 30 MB).
 
+It follows [game-toolkit-vulkanizer](https://github.com/sunsided/game-toolkit-vulkanizer), which
+picks a level of detail per object and culls on the GPU.
+
 ![The skull from close by](docs/skull.png)
 
 From the side, with the detail held for a camera in front of the skull, then for one behind the
@@ -85,5 +88,5 @@ of the hierarchy must fit the 128 MiB that WebGPU guarantees, which allows about
 ## Licence
 
 EUPL-1.2 (see `LICENSE`) for the code, CC0 for the mesh. The depth pyramid is adapted from
-[vulkanizer](https://github.com/milkru/vulkanizer) by way of game-toolkit-vulkanizer, under the MIT
-licence (see `LICENSE-vulkanizer`).
+[vulkanizer](https://github.com/milkru/vulkanizer) by way of
+[game-toolkit-vulkanizer](https://github.com/sunsided/game-toolkit-vulkanizer), under the MIT licence (see `LICENSE-vulkanizer`).
