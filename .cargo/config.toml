@@ -1,0 +1,3 @@
+# meshopt 0.7.0 brings its own math.h for the browser, without these functions.
+[env]
+CFLAGS_wasm32_unknown_unknown = "-Dceilf=__builtin_ceilf -Dcosf=__builtin_cosf -Dfloorf=__builtin_floorf -Dfrexpf=__builtin_frexpf -Dldexpf=__builtin_ldexpf -Dlog2f=__builtin_log2f"

@@ -5,6 +5,8 @@ Level of detail within one mesh, as an experiment on
 the camera are drawn in full detail, its far end from coarse triangles, and the transitions have
 no cracks.
 
+**[Try it in the browser](https://sunsided.github.io/dynamic-lod/)** (needs WebGPU, downloads 30 MB).
+
 ![The skull from close by](docs/skull.png)
 
 From the side, with the detail held for a camera in front of the skull, then for one behind the
@@ -20,6 +22,7 @@ tail. Small triangles are yellow and red, large ones purple and blue:
 cargo run --release                                     # or: task run
 cargo run --release -- --place tail --edges             # start somewhere else
 cargo run --release -- --place whole --hold skull --sizes
+trunk serve --release                                   # in the browser, or: task web
 ```
 
 - **Mouse:** drag to turn, right-drag to move, scroll to zoom. Esc quits.

@@ -15,15 +15,18 @@ mod theme;
 
 use args::Args;
 use dynamic_lod::{
-    Camera, ClusterLod, Culled, Culling, Draw, LodView, Orbit, Policy, Renderer, Shading, Style,
-    Viewport, load,
+    Camera, ClusterLod, Culled, Culling, Draw, LodView, Mesh, Orbit, Policy, Renderer, Shading,
+    Style, Viewport,
 };
 use game_toolkit::prelude::*;
 use glam::Vec3;
 use panel::Stats;
-use std::path::PathBuf;
-use std::time::Instant;
+use std::path::{Path, PathBuf};
+use web_time::Instant;
 use winit::event::WindowEvent;
+
+/// The mesh in the browser, relative to `assets`.
+const WEB_MESH: &str = "triceratops.mesh";
 
 /// Radians per pixel of mouse movement.
 const TURN_SPEED: f32 = 0.005;
@@ -202,7 +205,7 @@ impl Game for App {
         let args = Args::parse(std::env::args().skip(1))?;
         let start = Instant::now();
         let (mesh, lod) =
-            load(&args.mesh).map_err(|e| anyhow::anyhow!("{}: {e}", args.mesh.display()))?;
+            open(ctx, &args.mesh).map_err(|e| anyhow::anyhow!("{}: {e}", args.mesh.display()))?;
         let scene = Scene {
             renderer: Renderer::new(ctx.gfx.device(), &mesh, &lod, &theme::size_palette())?,
             lod,
@@ -464,7 +467,21 @@ fn to_points(viewport: Viewport, scale: f32) -> egui::Rect {
     egui::Rect::from_min_max(point(x, y), point(x + width, y + height))
 }
 
+/// Reads the mesh file at `path`.
+#[cfg(not(target_arch = "wasm32"))]
+fn open(_ctx: &Context, path: &Path) -> Result<(Mesh, ClusterLod)> {
+    Ok(dynamic_lod::load(path)?)
+}
+
+/// Reads the mesh file that the browser has fetched, whatever the `path`.
+#[cfg(target_arch = "wasm32")]
+fn open(ctx: &Context, _path: &Path) -> Result<(Mesh, ClusterLod)> {
+    Ok(dynamic_lod::decode(&ctx.assets.read(WEB_MESH)?)?)
+}
+
 fn main() -> Result<()> {
+    // In the browser, game-toolkit logs to the console.
+    #[cfg(not(target_arch = "wasm32"))]
     env_logger::init_from_env(
         env_logger::Env::default().default_filter_or("error,dynamic_lod=info"),
     );
@@ -473,6 +490,15 @@ fn main() -> Result<()> {
         width: 1440,
         height: 900,
         msaa_samples: 4,
+        web_preload: Some(vec![WEB_MESH.into()]),
+        canvas_id: Some("game".into()),
+        web_css_size: true,
+        backends: if cfg!(target_arch = "wasm32") {
+            // WebGL has no compute shaders.
+            wgpu::Backends::BROWSER_WEBGPU
+        } else {
+            wgpu::Backends::PRIMARY
+        },
         ..Default::default()
     })
 }

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Level of detail within one mesh: a Triceratops skeleton in full detail near the camera and coarse far away." />
+    <title>Dynamic LOD</title>
+    <link data-trunk rel="rust" data-bin="dynamic-lod" />
+    <link data-trunk rel="copy-file" href="assets/triceratops.mesh" data-target-path="assets" />
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #12181b; }
+      canvas { display: block; width: 100vw; height: 100vh; outline: none; touch-action: none; }
+      #status {
+        position: fixed; inset: 0; display: grid; place-content: center; justify-items: center;
+        gap: 14px; padding: 24px; background: #12181b; color: #ece6d8;
+        font: 16px/1.5 system-ui, sans-serif; text-align: center;
+      }
+      #status[hidden] { display: none; }
+      #status p { margin: 0; max-width: 34em; }
+      #status a { color: #f2b04b; }
+      progress { width: 300px; height: 8px; accent-color: #f2b04b; }
+    </style>
+  </head>
+  <body>
+    <canvas id="game" tabindex="0"></canvas>
+    <div id="status" role="status">
+      <p id="message">Loading Triceratops</p>
+      <progress id="progress" aria-labelledby="message"></progress>
+    </div>
+    <script>
+      const status = document.getElementById("status");
+      const message = document.getElementById("message");
+      const progress = document.getElementById("progress");
+
+      function fail(html) {
+        message.innerHTML = html;
+        progress.remove();
+      }
+
+      // Passes the bytes on and shows how many there were.
+      function counted(response) {
+        const total = Number(response.headers.get("content-length"));
+        let loaded = 0;
+        const counter = new TransformStream({
+          transform(chunk, controller) {
+            loaded += chunk.byteLength;
+            if (total) progress.value = loaded / total;
+            message.textContent = `Loading Triceratops, ${(loaded / 1e6).toFixed(0)} MB`
+              + (total ? ` of ${(total / 1e6).toFixed(0)} MB` : "");
+            controller.enqueue(chunk);
+          },
+          flush() { status.hidden = true; },
+        });
+        return new Response(response.body.pipeThrough(counter), response);
+      }
+
+      // The app fetches the mesh itself; this only looks over its shoulder.
+      const originalFetch = window.fetch;
+      window.fetch = async (...args) => {
+        const url = String(args[0]?.url ?? args[0]);
+        if (!url.endsWith(".mesh")) return originalFetch(...args);
+
+        const response = await originalFetch(...args).catch(() => null);
+        if (response?.ok) return counted(response);
+        fail("The mesh could not be loaded. Reload the page to try again.");
+        return response ?? Response.error();
+      };
+
+      // Compute shaders and storage buffers are out of reach for WebGL.
+      Promise.resolve(navigator.gpu?.requestAdapter()).catch(() => null).then((adapter) => {
+        if (adapter) return;
+        window.fetch = originalFetch;
+        status.hidden = false;
+        fail('This demo needs WebGPU, which this browser or graphics card does not offer. '
+          + 'See <a href="https://caniuse.com/webgpu">which browsers do</a>.');
+      });
+    </script>
+  </body>
+</html>

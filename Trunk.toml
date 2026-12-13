@@ -1,0 +1,5 @@
+[build]
+target = "index.html"
+dist = "dist"
+# Relative URLs, so that the build works under https://sunsided.github.io/dynamic-lod/.
+public_url = "./"

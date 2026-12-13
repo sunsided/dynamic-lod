@@ -14,11 +14,14 @@ publish = false
 
 [dependencies]
 bytemuck = { version = "1.25", features = ["derive"] }
-env_logger = "0.11"
 game-toolkit = { version = "0.16", default-features = false, features = ["compute", "ui"] }
 glam = { version = "0.30", features = ["bytemuck"] }
 log = "0.4"
 meshopt = "0.7"
+web-time = "1.1"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+env_logger = "0.11"
 
 [dev-dependencies]
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
