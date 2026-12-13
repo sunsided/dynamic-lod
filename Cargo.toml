@@ -1,0 +1,50 @@
+[package]
+name = "dynamic-lod"
+version = "0.1.0"
+description = "An experiment in level of detail within one mesh: a Triceratops skeleton whose near parts are drawn in full detail while the far ones are coarse, with game-toolkit and egui."
+edition = "2024"
+rust-version = "1.95"
+keywords = ["lod", "meshlets", "culling", "wgpu", "game-toolkit"]
+categories = ["graphics", "rendering"]
+repository = "https://github.com/sunsided/dynamic-lod"
+license = "EUPL-1.2"
+authors = ["Markus Mayer"]
+readme = "README.md"
+publish = false
+
+[dependencies]
+bytemuck = { version = "1.25", features = ["derive"] }
+env_logger = "0.11"
+game-toolkit = { version = "0.16", default-features = false, features = ["compute", "ui"] }
+glam = { version = "0.30", features = ["bytemuck"] }
+log = "0.4"
+meshopt = "0.7"
+
+[dev-dependencies]
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+naga = { version = "30", features = ["wgsl-in"] }
+tobj = "4"
+
+[[example]]
+name = "bake"
+test = true
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+unused_qualifications = "warn"
+
+[lints.clippy]
+missing_docs_in_private_items = "warn"
+dbg_macro = "warn"
+todo = "warn"
+manual_let_else = "warn"
+redundant_closure_for_method_calls = "warn"
+semicolon_if_nothing_returned = "warn"
+uninlined_format_args = "warn"
+mod_module_files = "deny"
+
+# Building the cluster hierarchy is slow without optimizations.
+[profile.dev.package."*"]
+opt-level = 3

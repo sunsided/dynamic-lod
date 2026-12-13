@@ -1,0 +1,90 @@
+# https://taskfile.dev
+version: '3'
+
+vars:
+  SCANS: https://3d-api.si.edu/content/document/3d_package:d8c623be-4ebc-11ea-b77f-2e728ce88125/resources
+  TEXTURED: Triceratops_horridus_Marsh_1889-150k
+
+tasks:
+  default:
+    cmds:
+      - task --list --sort=none
+    silent: true
+
+  run:
+    desc: "Run the app (options after --, e.g. task run -- --place tail --edges)"
+    cmds:
+      - cargo run --release -- {{.CLI_ARGS}}
+
+  screenshots:
+    desc: Retake the pictures in docs/
+    cmds:
+      - cargo run --release -- --place skull --screenshot docs/skull.png
+      - cargo run --release -- --place whole --hold skull --sizes --error 1 --screenshot docs/sizes-skull.png
+      - cargo run --release -- --place whole --hold tail --sizes --error 1 --screenshot docs/sizes-tail.png
+
+  scan:
+    desc: Download the Smithsonian's scan into assets/source (0.9 GB, 4 GB unpacked)
+    status:
+      - test -f assets/source/full/Triceratops-full_resolution-obj.obj
+      - test -f assets/source/textured/{{.TEXTURED}}.obj
+    cmds:
+      - mkdir -p assets/source
+      - curl -fL --retry 3 -o assets/source/full.zip {{.SCANS}}/Triceratops-full_resolution-obj.zip
+      - curl -fL --retry 3 -o assets/source/textured.zip {{.SCANS}}/{{.TEXTURED}}-4096-obj.zip
+      - unzip -oq assets/source/full.zip -d assets/source/full
+      - unzip -oq assets/source/textured.zip -d assets/source/textured
+
+  bake:
+    desc: "Rebuild assets/triceratops.mesh from the scan (SKULL and REST set the triangle counts)"
+    deps: [scan]
+    vars:
+      SKULL: '{{.SKULL | default "1800000"}}'
+      REST: '{{.REST | default "1200000"}}'
+    cmds:
+      - >-
+        cargo run --release --example bake --
+        assets/source/full/Triceratops-full_resolution-obj.obj
+        assets/source/textured/{{.TEXTURED}}.obj
+        {{.SKULL}} {{.REST}} assets/triceratops.mesh
+
+  test:
+    desc: Run the tests
+    cmds:
+      - cargo test
+
+  check-culling:
+    desc: "Compare pictures with and without culling: no pixel may differ (needs xvfb and ImageMagick)"
+    vars:
+      OUT: target/check-culling
+      # A virtual screen, because a window manager may resize the window.
+      RUN: env -u WAYLAND_DISPLAY xvfb-run -a -s '-screen 0 1440x900x24' cargo run --release --
+      # The upper part of the 3D view, without the panel and the overview.
+      CROP: 1000x500+360+0
+    cmds:
+      - mkdir -p {{.OUT}}
+      - for: [skull, horn, tail, whole]
+        cmd: |
+          {{.RUN}} --place {{.ITEM}} --screenshot {{.OUT}}/on.png
+          {{.RUN}} --place {{.ITEM}} --no-culling --screenshot {{.OUT}}/off.png
+          compare -metric AE -extract {{.CROP}} {{.OUT}}/on.png {{.OUT}}/off.png null:
+
+  lint:
+    desc: Pedantic clippy with warnings as errors
+    cmds:
+      - cargo clippy --all-targets -- -D warnings -W clippy::pedantic
+
+  doc:
+    desc: Build the docs, private items included
+    env:
+      RUSTDOCFLAGS: -D warnings
+    cmds:
+      - cargo doc --no-deps --document-private-items
+
+  ci:
+    desc: Format check, lint, docs and tests
+    cmds:
+      - cargo fmt --check
+      - task: lint
+      - task: doc
+      - task: test
